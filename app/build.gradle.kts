@@ -5,7 +5,7 @@ android {
     defaultConfig { minSdk = 26; targetSdk = 35 }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlin { jvmToolchain(17) }
-    defaultConfig { applicationId = "com.f0uri.htmlapk"; versionCode = 1; versionName = "1.0" }
+    defaultConfig { applicationId = "com.f0uri.htmlapk"; versionCode = 2; versionName = "1.1" }
     signingConfigs { create("release") {
         storeFile = file("../keystore/release.jks"); storePassword = "htmlapk2026"
         keyAlias = "htmlapk"; keyPassword = "htmlapk2026"

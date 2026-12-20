@@ -39,10 +39,10 @@ object ApkBuilder {
             .put("keepOn", req.optBoolean("keepOn"))
             .put("noZoom", req.optBoolean("noZoom", true))
             .toString()
-        val iconPngs = iconSizes(req.optString("icon"))
+        val icon = decodeIcon(req.optString("icon"))
         step(0)
         val unsigned = File(ctx.cacheDir, "unsigned.apk")
-        rewriteTemplate(ctx, unsigned, html, config, iconPngs, name)
+        rewriteTemplate(ctx, unsigned, html, config, icon, name)
         step(1)
         val (key, cert) = loadOrCreateKey(ctx)
         step(2)
@@ -63,52 +63,178 @@ object ApkBuilder {
         return out
     }
 
-    private fun iconSizes(iconB64: String): Map<String, ByteArray> {
-        if (iconB64.isBlank()) return emptyMap()
-        val raw = Base64.decode(iconB64.substringAfter(","), Base64.DEFAULT)
-        val src = BitmapFactory.decodeByteArray(raw, 0, raw.size) ?: return emptyMap()
+    private fun decodeIcon(iconB64: String): Bitmap? {
+        if (iconB64.isBlank()) return null
+        val raw = try {
+            Base64.decode(iconB64.substringAfter(","), Base64.DEFAULT)
+        } catch (e: IllegalArgumentException) {
+            return null
+        }
+        val src = BitmapFactory.decodeByteArray(raw, 0, raw.size) ?: return null
         val side = minOf(src.width, src.height)
-        val square = Bitmap.createBitmap(src, (src.width - side) / 2, (src.height - side) / 2, side, side)
-        val sizes = mapOf("mdpi" to 48, "hdpi" to 72, "xhdpi" to 96, "xxhdpi" to 144, "xxxhdpi" to 192)
-        return sizes.mapValues { (_, px) ->
-            val scaled = Bitmap.createScaledBitmap(square, px, px, true)
+        if (side <= 0) return null
+        return Bitmap.createBitmap(src, (src.width - side) / 2, (src.height - side) / 2, side, side)
+    }
+
+    private fun iconPng(icon: Bitmap, px: Int, cache: MutableMap<Int, ByteArray>): ByteArray =
+        cache.getOrPut(px) {
+            val scaled = Bitmap.createScaledBitmap(icon, px, px, true)
             val bos = ByteArrayOutputStream()
             scaled.compress(Bitmap.CompressFormat.PNG, 100, bos)
             bos.toByteArray()
         }
-    }
 
     private fun rewriteTemplate(
         ctx: Context, out: File, html: String, config: String,
-        icons: Map<String, ByteArray>, appName: String
+        icon: Bitmap?, appName: String
     ) {
-        val zin = ZipInputStream(ctx.assets.open("template.apk"))
-        val zout = ZipOutputStream(out.outputStream().buffered())
+        // Read the whole template first: the icon file names inside a release
+        // APK are shortened by AAPT2 (res/9w.png, res/FS.png, ...), so the
+        // real paths must be resolved from resources.arsc before rewriting.
+        val entries = ArrayList<Triple<String, ByteArray, Int>>()
         val seen = HashSet<String>()
-        var entry = zin.nextEntry
-        while (entry != null) {
-            val n = entry.name
-            if (!n.startsWith("META-INF/") && seen.add(n)) {
-                var data = zin.readBytes()
+        ZipInputStream(ctx.assets.open("template.apk")).use { zin ->
+            var entry = zin.nextEntry
+            while (entry != null) {
+                val n = entry.name
+                if (!n.startsWith("META-INF/") && seen.add(n)) {
+                    entries.add(Triple(n, zin.readBytes(), entry.method))
+                }
+                zin.closeEntry()
+                entry = zin.nextEntry
+            }
+        }
+        val arsc = entries.firstOrNull { it.first == "resources.arsc" }?.second
+        val iconPaths: Map<String, Int> =
+            if (icon != null && arsc != null) launcherIconPaths(arsc) else emptyMap()
+        val pngCache = HashMap<Int, ByteArray>()
+        ZipOutputStream(out.outputStream().buffered()).use { zout ->
+            for ((n, original, method) in entries) {
+                var data = original
                 when {
                     n == "assets/index.html" -> data = html.toByteArray(Charsets.UTF_8)
                     n == "assets/config.json" -> data = config.toByteArray(Charsets.UTF_8)
                     n == "resources.arsc" -> data = patchAppName(data, appName)
-                    n.endsWith("ic_launcher.png") && icons.isNotEmpty() -> {
-                        val density = icons.keys.firstOrNull { n.contains(it) }
-                        if (density != null) data = icons[density]!!
+                    icon != null && n in iconPaths ->
+                        data = iconPng(icon, iconPaths.getValue(n), pngCache)
+                    // Fallback only if resources.arsc could not be parsed:
+                    // legacy unshortened names, sized by their density folder.
+                    icon != null && iconPaths.isEmpty() && n.endsWith("ic_launcher.png") -> {
+                        val px = when {
+                            n.contains("xxxhdpi") -> 192
+                            n.contains("xxhdpi") -> 144
+                            n.contains("xhdpi") -> 96
+                            n.contains("hdpi") -> 72
+                            else -> 48
+                        }
+                        data = iconPng(icon, px, pngCache)
                     }
                 }
-                writeEntry(zout, n, data, entry.method)
+                writeEntry(zout, n, data, method)
             }
-            zin.closeEntry()
-            entry = zin.nextEntry
+            if ("assets/index.html" !in seen) writeEntry(zout, "assets/index.html", html.toByteArray(Charsets.UTF_8), ZipEntry.DEFLATED)
+            if ("assets/config.json" !in seen) writeEntry(zout, "assets/config.json", config.toByteArray(Charsets.UTF_8), ZipEntry.DEFLATED)
         }
-        zin.close()
-        if ("assets/index.html" !in seen) writeEntry(zout, "assets/index.html", html.toByteArray(Charsets.UTF_8), ZipEntry.DEFLATED)
-        if ("assets/config.json" !in seen) writeEntry(zout, "assets/config.json", config.toByteArray(Charsets.UTF_8), ZipEntry.DEFLATED)
-        zout.close()
     }
+
+    // Resolve mipmap/ic_launcher* entries in resources.arsc to their real
+    // file paths inside the APK, with the pixel size for each density.
+    // AAPT2 shortens release resource paths (res/mipmap-mdpi-v4/ic_launcher.png
+    // becomes res/9w.png), so matching by file name never finds the icons.
+    private fun launcherIconPaths(arsc: ByteArray): Map<String, Int> {
+        val result = HashMap<String, Int>()
+        try {
+            if (u16(arsc, 0) != 0x0002) return result
+            var globalPool: List<String>? = null
+            var off = u16(arsc, 2)
+            while (off + 8 <= arsc.size) {
+                val type = u16(arsc, off)
+                val headerSize = u16(arsc, off + 2)
+                val size = u32(arsc, off + 4)
+                if (size <= 0) break
+                when (type) {
+                    0x0001 -> if (globalPool == null) globalPool = stringPool(arsc, off)
+                    0x0200 -> {
+                        val pool = globalPool ?: return result
+                        // Package header: chunk header(8) + id(4) + name(256),
+                        // then typeStrings offset, lastPublicType, keyStrings.
+                        val types = stringPool(arsc, off + u32(arsc, off + 268))
+                        val keys = stringPool(arsc, off + u32(arsc, off + 276))
+                        var poff = off + headerSize
+                        while (poff + 8 <= off + size) {
+                            val ptype = u16(arsc, poff)
+                            val pHeader = u16(arsc, poff + 2)
+                            val pSize = u32(arsc, poff + 4)
+                            if (pSize <= 0) break
+                            if (ptype == 0x0201) { // ResTable_type
+                                val typeId = arsc[poff + 8].toInt() and 0xFF
+                                val typeName = types.getOrNull(typeId - 1)
+                                if (typeName == "mipmap") {
+                                    val entryCount = u32(arsc, poff + 12)
+                                    val entriesStart = u32(arsc, poff + 16)
+                                    // ResTable_config density: u16 at config+14,
+                                    // config starts right after the fixed fields.
+                                    val density = u16(arsc, poff + 20 + 14)
+                                    val px = if (density > 0) density * 48 / 160 else 192
+                                    for (i in 0 until entryCount) {
+                                        val eo = u32(arsc, poff + pHeader + i * 4)
+                                        if (eo == -1) continue
+                                        val e = poff + entriesStart + eo
+                                        val eSize = u16(arsc, e)
+                                        val eFlags = u16(arsc, e + 2)
+                                        if (eFlags and 0x0001 != 0) continue // complex
+                                        val key = keys.getOrNull(u32(arsc, e + 4)) ?: continue
+                                        if (!key.startsWith("ic_launcher")) continue
+                                        val v = e + eSize
+                                        val dataType = arsc[v + 3].toInt() and 0xFF
+                                        if (dataType != 0x03) continue // not a string
+                                        val path = pool.getOrNull(u32(arsc, v + 4)) ?: continue
+                                        if (path.endsWith(".png")) result[path] = px
+                                    }
+                                }
+                            }
+                            poff += pSize
+                        }
+                    }
+                }
+                off += size
+            }
+        } catch (e: Exception) {
+            // Any parse failure falls back to legacy file-name matching.
+            return emptyMap()
+        }
+        return result
+    }
+
+    private fun stringPool(arsc: ByteArray, off: Int): List<String> {
+        val count = u32(arsc, off + 8)
+        val flags = u32(arsc, off + 16)
+        val stringsStart = u32(arsc, off + 20)
+        val utf8 = flags and 0x100 != 0
+        return (0 until count).map { i ->
+            var p = off + stringsStart + u32(arsc, off + 28 + i * 4)
+            if (utf8) {
+                // Two length prefixes (char count, byte count), 1-2 bytes each.
+                repeat(2) { p += if (arsc[p].toInt() and 0x80 != 0) 2 else 1 }
+                var end = p
+                while (arsc[end].toInt() != 0) end++
+                String(arsc, p, end - p, Charsets.UTF_8)
+            } else {
+                var len = u16(arsc, p); p += 2
+                if (len and 0x8000 != 0) {
+                    len = ((len and 0x7FFF) shl 16) or u16(arsc, p); p += 2
+                }
+                String(arsc, p, len * 2, Charsets.UTF_16LE)
+            }
+        }
+    }
+
+    private fun u16(b: ByteArray, off: Int): Int =
+        (b[off].toInt() and 0xFF) or ((b[off + 1].toInt() and 0xFF) shl 8)
+
+    private fun u32(b: ByteArray, off: Int): Int =
+        (b[off].toInt() and 0xFF) or ((b[off + 1].toInt() and 0xFF) shl 8) or
+            ((b[off + 2].toInt() and 0xFF) shl 16) or ((b[off + 3].toInt() and 0xFF) shl 24)
 
     private fun writeEntry(zout: ZipOutputStream, name: String, data: ByteArray, method: Int) {
         val e = ZipEntry(name)

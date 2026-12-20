@@ -117,7 +117,9 @@ class MainActivity : Activity() {
                 val text = URL("https://raw.githubusercontent.com/f0uri/html-apk-converter/main/version.json")
                     .openStream().bufferedReader().readText()
                 val json = JSONObject(text)
-                if (json.optInt("versionCode", 0) > 1) {
+                @Suppress("DEPRECATION")
+                val installed = packageManager.getPackageInfo(packageName, 0).versionCode
+                if (json.optInt("versionCode", 0) > installed) {
                     val apkUrl = json.optString("apkUrl")
                     val version = json.optString("version")
                     runOnUiThread {

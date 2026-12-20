@@ -1020,6 +1020,10 @@ textarea.code-box { white-space: pre-wrap; outline: none; resize: vertical; }
       <h1 class="nav-title">محوّل APK</h1>
       <div class="nav-actions">
         
+        <button class="pro-pill-btn" id="pro-btn" type="button" aria-label="اشتراك Pro">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 19h20v2H2v-2zM2 5l5 5 5-7 5 7 5-5v12H2V5z"/></svg>
+          <span id="pro-btn-tx">PRO</span>
+        </button>
         <button class="icon-circle-btn" id="sound-btn" type="button" aria-label="الصوت">
           <svg id="sound-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
         </button>
@@ -1111,7 +1115,7 @@ textarea.code-box { white-space: pre-wrap; outline: none; resize: vertical; }
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           </span>
           <span class="tx">خيارات متقدمة</span>
-          
+          <span class="pro-badge" id="adv-pro-badge">PRO</span>
           <svg class="chev" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l6 6-6 6"/></svg>
         </button>
       </div>
@@ -1226,6 +1230,31 @@ textarea.code-box { white-space: pre-wrap; outline: none; resize: vertical; }
     </div>
 
     <!-- Pro Options -->
+    <div class="sec-hd"><span>ميزات Pro</span><span class="pro-badge" id="sheet-pro-tag">PRO</span></div>
+    <div class="grp" id="pro-opts-grp">
+      <label class="row pro-opt-row">
+        <span class="tx">سحب للتحديث وصفحة أوفلاين</span>
+        <input type="checkbox" class="sw pro-sw" id="p-offline">
+      </label>
+      <label class="row pro-opt-row">
+        <span class="tx">أذونات الكاميرا والملفات و GPS</span>
+        <input type="checkbox" class="sw pro-sw" id="p-perms">
+      </label>
+      <label class="row pro-opt-row">
+        <span class="tx">إعلانات AdMob</span>
+        <input type="checkbox" class="sw pro-sw" id="p-admob">
+      </label>
+      <div id="admob-fields" style="display:none;border-top:0.5px solid var(--sep)">
+        <div class="row st"><span class="tx" style="flex:none;margin-inline-end:8px;font-size:13.5px">App ID</span><input type="text" id="ad-app" class="ltr" placeholder="ca-app-pub-xxxx~yyyy"></div>
+        <div class="row st"><span class="tx" style="flex:none;margin-inline-end:8px;font-size:13.5px">Banner ID</span><input type="text" id="ad-ban" class="ltr" placeholder="ca-app-pub-xxxx/yyyy"></div>
+        <div class="row st"><span class="tx" style="flex:none;margin-inline-end:8px;font-size:13.5px">Interstitial</span><input type="text" id="ad-int" class="ltr" placeholder="ca-app-pub-xxxx/zzzz"></div>
+      </div>
+      <label class="row pro-opt-row">
+        <span class="tx">حزمة الحماية و AAB</span>
+        <input type="checkbox" class="sw pro-sw" id="p-sec">
+      </label>
+    </div>
+
     <button class="cta-btn" type="button" data-close style="margin-top:18px">تم</button>
   </div>
 </section>
@@ -1233,6 +1262,34 @@ textarea.code-box { white-space: pre-wrap; outline: none; resize: vertical; }
 <!-- ========================================================================
      SHEET: APPLE-STYLE PRO PAYWALL
      ======================================================================== -->
+<section class="sheet" id="sheet-paywall" style="z-index:120">
+  <div class="grabber"></div>
+  <div class="sheet-head">
+    <h2 class="sheet-title">محوّل APK Pro</h2>
+    <button class="sheet-close" type="button" data-close>✕</button>
+  </div>
+  <div class="sheet-body">
+    <div class="paywall-hero">
+      <div class="paywall-crown">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 19h20v2H2v-2zM2 5l5 5 5-7 5 7 5-5v12H2V5z"/></svg>
+      </div>
+      <div style="font-size:20px;font-weight:800">افتح جميع قدرات البناء</div>
+    </div>
+    <div class="grp">
+      <div class="row st"><span class="tx">تحويل URL مع صفحة أوفلاين وسحب للتحديث</span><span style="color:var(--bl);font-weight:800">✓</span></div>
+      <div class="row st"><span class="tx">أذونات الكاميرا ورفع الملفات و GPS</span><span style="color:var(--bl);font-weight:800">✓</span></div>
+      <div class="row st"><span class="tx">دمج إعلانات AdMob تلقائيًا</span><span style="color:var(--bl);font-weight:800">✓</span></div>
+      <div class="row st"><span class="tx">حزمة الحماية (FLAG_SECURE + R8 + AAB)</span><span style="color:var(--bl);font-weight:800">✓</span></div>
+    </div>
+    <button class="cta-btn" id="unlock-pro-btn" type="button" style="margin-top:18px;background:linear-gradient(135deg,#ff2d55,#ff9500)">تفعيل تجربة Pro مجاناً</button>
+    <div class="grp" style="margin-top:12px">
+      <label class="row">
+        <span class="tx">وضع الاختبار (مجاني / Pro)</span>
+        <input type="checkbox" class="sw" id="pro-mode-sw">
+      </label>
+    </div>
+  </div>
+</section>
 
 
 <!-- ========================================================================
@@ -1419,7 +1476,49 @@ setInterval(updateClock, 30000);
 /* ==========================================================================
    3. Pro State & Paywall
    ========================================================================== */
-function syncProUI(){}
+function syncProUI() {
+  const p = state.isPro;
+  $('#pro-btn').classList.toggle('active', p);
+  $('#pro-btn-tx').textContent = p ? 'PRO ✓' : 'PRO';
+  $('#adv-pro-badge').classList.toggle('unlocked', p);
+  $('#adv-pro-badge').textContent = p ? 'PRO ✓' : 'PRO';
+  $('#sheet-pro-tag').classList.toggle('unlocked', p);
+  $('#sheet-pro-tag').textContent = p ? 'مفعّل' : 'PRO';
+  $('#pro-mode-sw').checked = p;
+  $('#unlock-pro-btn').style.display = p ? 'none' : 'flex';
+}
+$('#pro-btn').onclick = () => { tapFX(); openSheet('sheet-paywall'); };
+$('#open-adv-btn').onclick = () => { tapFX(); openSheet('sheet-adv'); };
+$('#unlock-pro-btn').onclick = () => {
+  state.isPro = true;
+  localStorage.setItem('apk_pro_unlocked', '1');
+  syncProUI();
+  closeSheets();
+  tapFX(true);
+  island('تم تفعيل تجربة Pro');
+};
+$('#pro-mode-sw').onchange = e => {
+  state.isPro = e.target.checked;
+  localStorage.setItem('apk_pro_unlocked', state.isPro ? '1' : '0');
+  syncProUI();
+  tapFX();
+  island(state.isPro ? 'تم التبديل إلى Pro' : 'تم التبديل إلى المجاني');
+};
+
+// Gate Pro switches inside Advanced Settings sheet
+$$('.pro-sw').forEach(sw => {
+  sw.addEventListener('change', e => {
+    if (!state.isPro) {
+      e.target.checked = false;
+      openSheet('sheet-paywall');
+      return;
+    }
+    if (e.target.id === 'p-admob') {
+      $('#admob-fields').style.display = e.target.checked ? 'block' : 'none';
+    }
+    tapFX();
+  });
+});
 $('#open-adv-btn').onclick = () => { tapFX(); openSheet('sheet-adv'); };
 
 /* ==========================================================================

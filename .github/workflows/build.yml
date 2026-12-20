@@ -45,10 +45,10 @@ jobs:
         with:
           name: html-apk-converter
           path: dist/html-apk-converter.apk
-      - name: Publish release v1.1
+      - name: Publish release v1.2
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view v1.1 >/dev/null 2>&1 || gh release create v1.1 --title "محوّل APK 1.1" --notes "إصلاح أيقونة التطبيق المُنشأ"
-          gh release upload v1.1 dist/html-apk-converter.apk --clobber
+          gh release view v1.2 >/dev/null 2>&1 || gh release create v1.2 --title "محوّل APK 1.2" --notes "زرا رفع الملف ولصق الكود"
+          gh release upload v1.2 dist/html-apk-converter.apk --clobber

@@ -1060,13 +1060,13 @@ textarea.code-box { white-space: pre-wrap; outline: none; resize: vertical; }
             <svg class="chev" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l6 6-6 6"/></svg>
           </label>
           <div class="source-pills-row">
+            <button type="button" class="pill-action" id="upload-file-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span>رفع الملف</span>
+            </button>
             <button type="button" class="pill-action" id="open-editor-btn">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-              <span>لصق كود</span>
-            </button>
-            <button type="button" class="pill-action" id="demo-pill-btn">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-              <span>مثال جاهز</span>
+              <span>لصق الكود</span>
             </button>
           </div>
         </div>
@@ -1159,7 +1159,6 @@ textarea.code-box { white-space: pre-wrap; outline: none; resize: vertical; }
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
                 </div>
                 <div style="font-size:14px;font-weight:600">لا يوجد محتوى للمعاينة</div>
-                <button type="button" class="sim-empty-btn" id="sim-demo-btn">مثال جاهز</button>
               </div>
             </div>
 
@@ -1303,8 +1302,7 @@ textarea.code-box { white-space: pre-wrap; outline: none; resize: vertical; }
   </div>
   <div class="sheet-body">
     <textarea class="code-box" id="code-in" placeholder="<!DOCTYPE html>..."></textarea>
-    <div class="btn-grid-2">
-      <button class="cta-btn secondary" id="editor-demo-btn" type="button">مثال جاهز</button>
+    <div class="btn-grid-2" style="grid-template-columns:1fr">
       <button class="cta-btn" id="apply-code-btn" type="button" style="height:44px">اعتماد</button>
     </div>
   </div>
@@ -1374,7 +1372,6 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => s.replace(/[<>&"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
 
-const DEMO_HTML = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box;margin:0}body{min-height:100vh;font-family:-apple-system,sans-serif;background:#f2f2f7;color:#000;padding:16px}@media(prefers-color-scheme:dark){body{background:#000;color:#fff}.card{background:#1c1c1e!important}.note{background:#2c2c2e!important;color:#fff!important}}.card{background:#fff;border-radius:18px;padding:18px;box-shadow:0 4px 16px rgba(0,0,0,.06);margin-bottom:12px;text-align:center}.cnt{font-size:52px;font-weight:800;color:#007aff;margin:6px 0 12px}.btn{width:100%;height:44px;border:0;border-radius:12px;background:#007aff;color:#fff;font-size:15px;font-weight:700;cursor:pointer}.btn:active{transform:scale(.97)}.row{display:flex;gap:8px}.in{flex:1;height:40px;border:0;border-radius:10px;background:#e5e5ea;padding:0 12px;font-size:14px;outline:none}.note{background:#f2f2f7;padding:10px 12px;border-radius:10px;margin-top:8px;font-size:13.5px;display:flex;justify-content:space-between;align-items:center}</style></head><body><div class="card"><div style="font-size:13px;color:#8e8e93">عدّاد ذكي</div><div class="cnt" id="c">0</div><button class="btn" onclick="c.textContent=+c.textContent+1">+1</button></div><div class="card" style="text-align:right"><div style="font-size:14px;font-weight:700;margin-bottom:8px">ملاحظات سريعة</div><div class="row"><input class="in" id="ni" placeholder="اكتب ملاحظة..."><button class="btn" style="width:auto;padding:0 14px;height:40px" onclick="addN()">إضافة</button></div><div id="nl"></div></div><script>function addN(){const v=ni.value.trim();if(!v)return;const d=document.createElement('div');d.className='note';d.innerHTML='<span>'+v+'</span><span style=color:#ff3b30;cursor:pointer onclick=this.parentElement.remove()>حذف</span>';nl.prepend(d);ni.value='';}<\/script></body></html>`;
 
 const OFFLINE_HTML = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:-apple-system,sans-serif;background:#f2f2f7;color:#000;text-align:center;padding:24px}@media(prefers-color-scheme:dark){body{background:#000;color:#fff}}.b{margin-top:14px;padding:12px 24px;border:0;border-radius:14px;background:#007aff;color:#fff;font-size:15px;font-weight:700}</style></head><body><div><h3>لا يوجد اتصال بالإنترنت</h3><button class="b" onclick="location.reload()">إعادة المحاولة</button></div></body></html>`;
 
@@ -1714,22 +1711,7 @@ async function loadHtmlFile(f) {
 }
 $('#fh').onchange = e => e.target.files[0] && loadHtmlFile(e.target.files[0]);
 
-function loadDemo() {
-  state.srcMode = 'html';
-  $$('#sg-src button').forEach(b => b.classList.toggle('on', b.dataset.v === 'html'));
-  $('#src-html-box').style.display = 'block';
-  $('#src-url-box').style.display = 'none';
-  posSeg($('#sg-src'));
-  setHtml(DEMO_HTML, 'demo.html');
-  $('#code-in').value = DEMO_HTML;
-  if (!$('#nm').value.trim()) { $('#nm').value = 'عدّاد ذكي'; syncIconPreview(); }
-  $('#pk').value = 'com.myapp.counter';
-  tapFX(true);
-  island('تم تحميل المثال الجاهز');
-}
-$('#demo-pill-btn').onclick = loadDemo;
-$('#editor-demo-btn').onclick = loadDemo;
-$('#sim-demo-btn').onclick = loadDemo;
+$('#upload-file-btn').onclick = () => { tapFX(); $('#fh').click(); };
 $('#open-editor-btn').onclick = () => {
   if (state.html) $('#code-in').value = state.html;
   tapFX();
